@@ -1,5 +1,5 @@
 // להעלות את המספר בכל עדכון של האפליקציה
-const CACHE = 'coalition-v1';
+const CACHE = 'coalition-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

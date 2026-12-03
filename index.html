@@ -254,8 +254,9 @@ $('saved').addEventListener('click',e=>{const l=e.target.dataset.load,d=e.target
   if(d!=null){saved.splice(d,1);render()}});
 $('copy').onclick=async()=>{const L=parties(),C=L.filter(p=>p.in),cs=C.reduce((a,p)=>a+p.s,0);
   const os=sum(L.filter(p=>!p.in&&!p.arab)),as=sum(L.filter(p=>!p.in&&p.arab));
-  const lst=a=>[...a].sort((x,y)=>y.s-x.s).map(p=>`${p.n}: ${p.s}`).join('\n');
-  let t=`*קואליציה: ${cs} מנדטים*\n`+[...C].sort((a,b)=>b.s-a.s).map(p=>`${p.n}: ${p.s}`).join('\n')+`\n\n*אופוזיציה: ${os}*\n`+lst(L.filter(p=>!p.in&&!p.arab))+(as?`\n\n*ערבים: ${as}*\n`+lst(L.filter(p=>!p.in&&p.arab)):'');
+  const ln=p=>p.s===1?`${p.n} - ${p.mk[0].n}`:`${p.n}: ${p.s}`;
+  const lst=a=>[...a].sort((x,y)=>y.s-x.s).map(ln).join('\n');
+  let t=`*קואליציה: ${cs} מנדטים*\n`+lst(C)+`\n\n*אופוזיציה: ${os}*\n`+lst(L.filter(p=>!p.in&&!p.arab))+(as?`\n\n*ערבים: ${as}*\n`+lst(L.filter(p=>!p.in&&p.arab)):'');
   const grp={};for(const[n,to]of Object.entries(st.moves)){const home=BASE.find(p=>p.mk.includes(n));if(!home)continue;const k=home.id+'>'+to;(grp[k]=grp[k]||[]).push(n)}
   const nm=id=>(L.find(p=>p.id===id)||st.custom.find(c=>c.id===id)||{n:HOME[id]||''}).n;
   const lines=Object.entries(grp).map(([k,ns])=>{const[f,to]=k.split('>'),isNew=st.custom.some(c=>c.id===to);
