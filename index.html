@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בונים קואליציה</title>
+<meta name="theme-color" content="#1b4fa3">
+<meta name="description" content="משחק בניית קואליציה לכנסת ה-26">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="קואליציה">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a parliamentary game board, crisp and civic, playful only in the interaction
+   IDEA: the Knesset plenum seating chart, filled seat by seat as you negotiate
+   PICTURE: a 120-seat hemicycle; coalition seats light up from the right
+   COLOUR and TYPE: white paper, ink, Knesset blue as dominant, per-party seat colours; Frank Ruhl Libre + Heebo
+   LAYOUT: title, hemicycle with live count, then parties to tap, then saved scenarios */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f141c);--ink:light-dark(#121722,#eef1f6);--mut:light-dark(#5d6573,#9aa3b2);
+--line:light-dark(#e3e6ec,#263041);--card:light-dark(#f5f7fa,#171e2a);--blue:light-dark(#1b4fa3,#6c9cf0);
+--ok:light-dark(#127a46,#4fd08c);--bad:light-dark(#b3261e,#ff8a80);
+--r:light-dark(#2457b5,#7aa4f2);--l:light-dark(#c2402f,#ff8c78);--u:light-dark(#6b7280,#a3abb8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1100px;margin:0 auto}
+h1{font:900 clamp(32px,6vw,48px)/1.05 "Frank Ruhl Libre",serif;margin:0 0 6px;text-wrap:balance}
+h2{font:700 22px/1.2 "Frank Ruhl Libre",serif;margin:0 0 12px}
+.sub{color:var(--mut);margin:0}
+.stage{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:18px}
+.hemi svg{width:100%;height:auto;display:block}
+.hemi circle{transition:fill .25s,opacity .25s}
+.status{font:700 20px/1.3 Heebo;margin:0 0 4px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.meter{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden;margin:10px 0 4px}
+.meter i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--blue);transition:width .3s}
+.meter b{position:absolute;inset-block:-2px;inset-inline-start:50.83%;width:2px;background:var(--ink)}
+.small{font-size:14px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:14px;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.blocs{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.p{display:flex;flex-wrap:wrap;align-items:stretch;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;transition:border-color .2s,background .2s}
+.p.in{border-color:var(--blue);background:light-dark(#eaf1fd,#18263f)}
+.p .main{flex:1;display:flex;align-items:center;gap:10px;padding:10px 12px;background:none;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer;min-height:56px}
+.p .sw{width:14px;height:36px;border-radius:4px;flex:none}
+.p .nm{font-weight:700;line-height:1.2}
+.p .mm{font-size:13px;color:var(--mut)}
+.p .seats{margin-inline-start:auto;font:900 24px/1 "Frank Ruhl Libre",serif}
+.p .side{font-size:13px;color:var(--mut);display:block}
+.p.in .side{color:var(--blue);font-weight:700}
+.bloc{border:0;border-inline-start:1px solid var(--line);background:none;color:inherit;font:500 13px Heebo;width:64px;cursor:pointer;flex:none}
+.p details{flex-basis:100%;border-top:1px solid var(--line);font-size:14px}
+.p summary{cursor:pointer;padding:8px 12px;color:var(--mut);min-height:40px;display:flex;align-items:center;list-style-position:inside}
+.p summary::-webkit-details-marker{color:var(--mut)}
+.p summary{display:list-item}
+.p ol{margin:0;padding:0 12px 10px;columns:2;column-gap:16px}
+.p li{break-inside:avoid;padding:3px 0;line-height:1.25}
+.p li label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:2px 0}
+.p li input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue);flex:none}
+.p ol{list-style:none}
+.dis{margin:0 12px 12px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--bad);background:none;color:var(--bad);font:500 14px Heebo;cursor:pointer}
+.selbar{position:fixed;bottom:0;inset-inline:0;z-index:8;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--blue);box-shadow:0 -6px 20px rgba(0,0,0,.15)}
+.selbar[hidden]{display:none}
+.selbar span{font-weight:700}
+.selbar select,.inp{min-height:44px;font:16px Heebo;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.inp{width:100%;margin:6px 0 4px}
+body{padding-bottom:90px}
+.p li small{display:block;font-size:12px;color:var(--mut)}
+.bloc[data-b=r]{color:var(--r)}.bloc[data-b=l]{color:var(--l)}.bloc[data-b=u]{color:var(--u)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Heebo;cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0f141c)}
+.saved{display:grid;gap:6px;margin-top:10px}
+.sv{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.sv span{flex:1;font-size:14px}
+.sv button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:14px Heebo;cursor:pointer}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:9}
+.modal[hidden]{display:none}
+.modal .box{background:var(--bg);border-radius:16px;padding:14px;max-width:460px;width:100%;max-height:94vh;overflow:auto}
+.modal img{width:100%;border-radius:8px;display:block;border:1px solid var(--line);-webkit-touch-callout:default}
+.toast{z-index:10;position:fixed;bottom:16px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
+.toast.on{opacity:1}
+@media(max-width:760px){.stage,.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band">
+  <h1>בונים קואליציה</h1>
+  <p class="sub">הקישו על מפלגה כדי להכניס או להוציא אותה. 61 מנדטים לרוב.</p>
+  <div class="stage">
+    <div class="hemi"><svg id="hemi" viewBox="0 0 400 215" role="img" aria-label="מליאת הכנסת"></svg></div>
+    <div>
+      <p class="status" id="status"></p>
+      <div class="meter"><i id="bar"></i><b title="61"></b></div>
+      <div class="small" id="opp"></div>
+      <div class="chips" id="chips"></div>
+      <div class="blocs" id="blocs"></div>
+      <div class="row">
+        <button class="btn pri" id="save">שמור תרחיש</button>
+        <button class="btn" id="img">שמור כתמונה</button>
+        <button class="btn" id="copy">העתק סיכום</button>
+        <button class="btn" id="clear">נקה קואליציה</button>
+      </div>
+    </div>
+  </div>
+</section>
+<hr>
+<section class="band">
+  <h2>המפלגות</h2>
+  <p class="small" style="margin:-6px 0 12px">הכפתור בצד מחליף שיוך גוש: ימין, שמאל או לא משויך.</p>
+  <p class="small" style="margin:-6px 0 12px">פתחו את רשימת הח"כים וסמנו ח"כ אחד או יותר כדי לפצל אותם לסיעה חדשה או להעביר למפלגה אחרת.</p>
+  <div class="grid" id="parties"></div>
+  <div class="row"><button class="btn" id="undo" hidden>בטל את כל ההעברות</button></div>
+</section>
+<div class="selbar" id="selbar" hidden>
+  <span id="selcount"></span>
+  <button class="btn pri" id="newf">סיעה חדשה</button>
+  <select id="target" aria-label="העבר למפלגה"></select>
+  <button class="btn" id="selclear">ביטול</button>
+</div>
+<div class="modal" id="fdlg" hidden><form class="box" id="fform">
+  <h2>סיעה חדשה</h2>
+  <label class="small" for="fname">שם הסיעה</label>
+  <input id="fname" class="inp" maxlength="40" placeholder="למשל: יסודות ישראל">
+  <div class="row"><button class="btn pri" type="submit">הקם סיעה</button><button class="btn" type="button" id="fcancel">ביטול</button></div>
+</form></div>
+<hr>
+<section class="band">
+  <div>
+    <h2>תרחישים שמורים</h2>
+    <div class="saved" id="saved"><p class="small">עוד לא נשמרו תרחישים.</p></div>
+    <div class="row"><button class="btn" id="reset">איפוס מלא</button></div>
+  </div>
+</section>
+<div class="modal" id="modal" hidden><div class="box">
+  <img id="shot" alt="תמונת הקואליציה">
+  <p class="small">במובייל: לחיצה ארוכה על התמונה ← שמירה בגלריה.</p>
+  <div class="row"><button class="btn pri" id="dl" hidden>שמירה / שיתוף</button><button class="btn" id="cpimg">העתק תמונה</button><button class="btn" id="close">סגור</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const BASE=[
+ {id:'likud',ds:"הליכוד, תנועה לאומית ליברלית",sx:{"טלי גואילי": "תקווה חדשה – הימין הממלכתי"},n:'הליכוד',s:27,mk:["בנימין נתניהו", "אלי כהן", "אמיר אוחנה", "יריב לוין", "מירי רגב", "ישראל כץ", "גדעון סער", "אופיר כץ", "טלי גואילי", "יואב קיש", "יעקב ברדוגו", "מיקי זוהר", "אלמוג כהן", "עמיחי שיקלי", "אלישע מדן", "דוד פטר", "משה סעדה", "חיים כץ", "דודי אמסלם", "אתי עטיה", "בעז ביסמוט", "דוד ביטן", "שלמה קרעי", "ניר ברקת", "גילה גמליאל", "אלי גולדשמידט", "ארז תדמור"],b:'r',c:'#2b5cb8'},
+ {id:'yashar',ds:"ישר לישראל עם איזנקוט",sx:{"חילי טרופר": "יסודות ישראל", "שירה שפירא": "יסודות ישראל", "אליאסף פרץ": "יסודות ישראל"},n:'ישר',s:21,mk:["גדי איזנקוט", "יורם כהן", "אורית פרקש הכהן", "עדי אלטשולר", "מתן כהנא", "חילי טרופר", "שאול מרידור", "תאיר סולי איפרגן", "אושרת גני גונן", "שירה שפירא", "עינבר הרוש גיטי", "אלעזר שטרן", "כמיל אבו רוקן", "דבורה בכר", "אלקס ריף", "ענבר יחזקאלי בליליוס", "רועי פולקמן", "ישראל זרי", "טל אוחנה", "אליאסף פרץ", "יפה טבג'ה"],b:'l',c:'#0e8a8a'},
+ {id:'beyachad',ds:"ביחד בראשות בנט",sx:{"יאיר לפיד": "יש עתיד", "מירב בן ארי": "יש עתיד", "נעם תיבון": "יש עתיד", "מירב כהן": "יש עתיד", "רם בן ברק": "יש עתיד"},n:'ביחד',s:12,mk:["נפתלי בנט", "יאיר לפיד", "קרן טרנר", "מירב בן ארי", "לירן אבישר בן חורין", "נעם תיבון", "מיכל הירש נגרי", "איתן גינזבורג", "מירב כהן", "יונתן שלו", "ברוריה נעים ארמן", "רם בן ברק"],b:'u',c:'#7a5cc4'},
+ {id:'joint',ds:"חד\"ש – המפלגה הקומוניסטית",sx:{"אחמד טיבי": "תע\"ל – התנועה הערבית להתחדשות", "אחמד דראושה": "תע\"ל – התנועה הערבית להתחדשות", "האיתם זחאלקה": "תע\"ל – התנועה הערבית להתחדשות", "בכר עואודה": "בל\"ד – אלתג'מוע", "מהא כרכבי סבאח": "בל\"ד – אלתג'מוע", "חסן אלנסאסרה": "בל\"ד – אלתג'מוע"},n:'הרשימה המשותפת',s:11,mk:["יוסף ג'בארין", "אחמד טיבי", "פאתן גטאס", "בכר עואודה", "עופר כסיף", "יוסף עטאונה", "מהא כרכבי סבאח", "אחמד דראושה", "נהאיה ושאחי", "חסן אלנסאסרה", "האיתם זחאלקה"],b:'l',c:'#2f8f4e',arab:1},
+ {id:'dems',ds:"הדמוקרטים מיסודה של תנועת העבודה",sx:{"גבי לסקי": "מרצ"},n:'הדמוקרטים',s:8,mk:["יאיר גולן", "נעמה לזימי", "גלעד קריב", "אפרת רייטן מרום", "יאיר פינק", "גבי לסקי", "עמרי רונן", "מיכל רוזין"],b:'l',c:'#d2403a'},
+ {id:'raam',ds:"רשימת האיחוד הערבי",sx:{},n:'רע"ם',s:8,mk:["מנסור עבאס", "יואב סגלוביץ", "ווליד טאהא", "ואליד אל הואשלה", "אימאן ח'טיב יאסין", "יאסר חוג'יראת", "איברהים אל טורי", "עבד אל כרים מסרי"],b:'l',c:'#7fae3a',arab:1},
+ {id:'yb',ds:"ישראל ביתנו",sx:{},n:'ישראל ביתנו',s:7,mk:["אביגדור ליברמן", "רפי בן שטרית", "טליה לנקרי", "עודד פורר", "יוליה מלינובסקי", "שרון שרעבי", "חמד עמאר"],b:'u',c:'#3d9ad6'},
+ {id:'otzma',ds:"חזית יהודית לאומית",sx:{"יצחק וסרלאוף": "ארץ ישראל שלנו", "יצחק קרויזר": "ארץ ישראל שלנו"},n:'עוצמה יהודית',s:7,mk:["איתמר בן גביר", "טלי גוטליב", "יצחק וסרלאוף", "עמיחי אליהו", "לימור סון הר-מלך", "יצחק קרויזר", "חנמאל דורפמן"],b:'r',c:'#e08a1e'},
+ {id:'utj',ds:"דגל התורה",sx:{"יצחק גולדקנופף": "אגודת ישראל", "מאיר פרוש": "חומת תורת ישראל", "אלי שטארק": "חומת תורת ישראל"},n:'יהדות התורה',s:7,mk:["יעקב אשר", "יצחק גולדקנופף", "יצחק פינדרוס", "מאיר פרוש", "משה רוזנטל", "אלי שטארק", "יהודה לייב וויספיש"],b:'u',c:'#4a4f57'},
+ {id:'shas',ds:"ש\"ס",sx:{},n:'ש"ס',s:6,mk:["אריה דרעי", "ינון אזולאי", "מיכאל מלכיאלי", "יואב בן צור", "חיים ביטון", "דרור עמוס"],b:'r',c:'#22337a'},
+ {id:'rz',ds:"האיחוד הלאומי – תקומה",sx:{"משה פייגלין": "זהות", "אורית סטרוק": "עתיד אחד"},n:'הציונות הדתית וזהות',s:6,mk:["בצלאל סמוטריץ'", "משה פייגלין", "אורית סטרוק", "שמחה רוטמן", "צביקה מור", "איתמר איתם"],b:'r',c:'#a07a2c'}];
+const BL={r:'ימין',l:'שמאל',u:'לא משויך'},NEXT={r:'l',l:'u',u:'r'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((x,p)=>x+p.s,0);
+const fresh=()=>({inC:[],bloc:{},moves:{},custom:[]});
+const norm=s=>{s.moves=s.moves||{};s.custom=s.custom||[];s.bloc=s.bloc||{};const ids=[...BASE,...s.custom].map(p=>p.id);s.inC=(s.inC||[]).filter(i=>ids.includes(i));return s};
+const XC=['#c2185b','#ff7043','#8d6e63','#00897b','#5e35b1','#9e9d24','#d81b60','#546e7a','#f4511e','#3949ab'];
+let st=fresh(),saved=[];const openD=new Set(),sel=new Set();
+try{const x=JSON.parse(localStorage.getItem('coal-state'));if(x&&x.inC)st=norm(x);saved=JSON.parse(localStorage.getItem('coal-saved'))||[]}catch(e){}
+const persist=()=>{try{localStorage.setItem('coal-state',JSON.stringify(st));localStorage.setItem('coal-saved',JSON.stringify(saved))}catch(e){}};
+
+const HOME=Object.fromEntries(BASE.map(p=>[p.id,p.n]));
+function parties(){
+  const L=BASE.map(p=>({...p,mk:p.mk.map(n=>({n,sub:p.sx[n]||p.ds,home:p.id}))}));
+  for(const c of st.custom)L.push({...c,mk:[],custom:1});
+  const by=Object.fromEntries(L.map(p=>[p.id,p])),all=L.flatMap(p=>p.mk);L.forEach(p=>p.mk=[]);
+  all.forEach(m=>(by[st.moves[m.n]]||by[m.home]).mk.push(m));
+  for(const p of L)p.s=p.mk.length;
+  for(const p of L){if(st.bloc[p.id])p.b=st.bloc[p.id];p.in=st.inC.includes(p.id)}
+  return L.filter(p=>p.s>0)}
+function cleanup(){
+  for(const[n,t]of Object.entries(st.moves)){const home=BASE.find(p=>p.mk.includes(n));if(!home||home.id===t)delete st.moves[n]}
+  const used=new Set(Object.values(st.moves));
+  st.custom=st.custom.filter(c=>used.has(c.id));
+  const ids=[...BASE,...st.custom].map(p=>p.id);st.inC=st.inC.filter(i=>ids.includes(i))}
+function moveTo(t){for(const n of sel)st.moves[n]=t;sel.clear();cleanup();render()}
+
+// hemicycle seat positions, sorted from right (angle 0) to left
+const POS=(()=>{const rows=6,r0=.45,rad=[...Array(rows)].map((_,i)=>r0+(1-r0)*i/(rows-1)),sum=rad.reduce((a,b)=>a+b);
+  let cnt=rad.map(r=>Math.round(120*r/sum));cnt[rows-1]+=120-cnt.reduce((a,b)=>a+b);
+  const P=[];rad.forEach((r,i)=>{const k=cnt[i];for(let j=0;j<k;j++){const a=Math.PI*j/(k-1);P.push({a,x:200+190*r*Math.cos(a),y:205-190*r*Math.sin(a)})}});
+  return P.sort((p,q)=>p.a-q.a||q.y-p.y)})();
+
+function render(){
+  const L=parties(),C=L.filter(p=>p.in),O=L.filter(p=>!p.in&&!p.arab),A=L.filter(p=>!p.in&&p.arab);
+  const cs=C.reduce((a,p)=>a+p.s,0),os=sum(O),as=sum(A);
+  // seats
+  const order=[...C,...O,...A],cols=[];order.forEach(p=>{for(let i=0;i<p.s;i++)cols.push(p)});
+  $('hemi').innerHTML=POS.map((q,i)=>{const p=cols[i];return `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="7.6" fill="${p.c}" opacity="${p.in?1:.22}"${!p.in&&p.arab?' stroke="'+p.c+'" stroke-width="1.6" stroke-opacity=".9" fill-opacity=".1"':''}><title>${esc(p.n)}</title></circle>`}).join('')+
+   `<text x="200" y="182" text-anchor="middle" font-family="Frank Ruhl Libre,serif" font-weight="900" font-size="54" fill="currentColor">${cs}</text>
+    <text x="200" y="204" text-anchor="middle" font-family="Heebo,sans-serif" font-size="14" fill="currentColor" opacity=".65">מתוך 120 · רוב 61</text>`;
+  const s=$('status');
+  if(!C.length){s.textContent='עוד אין קואליציה';s.className='status'}
+  else if(cs>=61){s.textContent=`יש ממשלה! רוב של ${cs}${cs-61?` (${cs-61} מעל הרף)`:', על חודו של קול'}`;s.className='status ok'}
+  else{s.textContent=`חסרים ${61-cs} מנדטים`;s.className='status bad'}
+  $('bar').style.width=(cs/120*100)+'%';
+  $('opp').textContent=`אופוזיציה: ${os}`+(as?` · ערבים: ${as}`:'')+` · ${C.length} מפלגות בקואליציה`;
+  $('chips').innerHTML=C.map(p=>`<span class="chip"><span class="dot" style="background:${p.c}"></span>${esc(p.n)} ${p.s}</span>`).join('');
+  const bt=b=>C.filter(p=>p.b===b).reduce((a,p)=>a+p.s,0);
+  $('blocs').innerHTML=C.length?['r','l','u'].filter(b=>bt(b)).map(b=>`<span><span class="dot" style="background:var(--${b})"></span>${BL[b]} ${bt(b)}</span>`).join(''):'';
+  $('parties').innerHTML=L.map(p=>`<div class="p${p.in?' in':''}">
+    <button class="main" data-id="${p.id}" aria-pressed="${p.in}"><span class="sw" style="background:${p.c}"></span>
+      <span><span class="nm">${esc(p.n)}</span>${p.m?`<span class="mm" style="display:block">${esc(p.m)}</span>`:''}<span class="side">${p.in?'בקואליציה':p.arab?'ערבים':'באופוזיציה'}</span></span>
+      <span class="seats">${p.s}</span></button>
+    <button class="bloc" data-bl="${p.id}" data-b="${p.b}" aria-label="שיוך גוש: ${BL[p.b]}">${BL[p.b]}</button>
+    <details data-d="${p.id}"${openD.has(p.id)?' open':''}><summary>${p.s===1?'ח"כ אחד':p.s+' חברי כנסת'}</summary><ol>${p.mk.map(m=>`<li><label><input type="checkbox" data-mk="${esc(m.n)}"${sel.has(m.n)?' checked':''}><span>${esc(m.n)}<small>${esc(m.sub)}${m.home!==p.id?' · עבר מ'+esc(HOME[m.home]):''}</small></span></label></li>`).join('')}</ol>${p.custom?`<button class="dis" data-dis="${p.id}">פרק את הסיעה</button>`:''}</details></div>`).join('');
+  const bar=$('selbar');bar.hidden=!sel.size;
+  if(sel.size){$('selcount').textContent=sel.size===1?'נבחר ח"כ אחד':`נבחרו ${sel.size} ח"כים`;
+    $('target').innerHTML='<option value="">העבר ל…</option>'+L.map(p=>`<option value="${p.id}">${esc(p.n)} (${p.s})</option>`).join('')}
+  $('undo').hidden=!Object.keys(st.moves).length;
+  $('saved').innerHTML=saved.length?saved.map((v,i)=>`<div class="sv"><span>${esc(v.name)}</span><button data-load="${i}">טען</button><button data-del="${i}" aria-label="מחק">מחק</button></div>`).join(''):'<p class="small">עוד לא נשמרו תרחישים.</p>';
+  persist()}
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)}
+
+$('parties').addEventListener('click',e=>{
+  const m=e.target.closest('[data-id]'),b=e.target.closest('[data-bl]');
+  if(m){const id=m.dataset.id,i=st.inC.indexOf(id);i<0?st.inC.push(id):st.inC.splice(i,1);render()}
+  if(b){const p=parties().find(q=>q.id===b.dataset.bl);st.bloc[p.id]=NEXT[p.b];render()}});
+$('parties').addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.mk;if(n==null)return;e.target.checked?sel.add(n):sel.delete(n);render()});
+$('parties').addEventListener('click',e=>{const d=e.target.closest('[data-dis]');if(!d)return;const id=d.dataset.dis;for(const[n,t]of Object.entries(st.moves))if(t===id)delete st.moves[n];cleanup();render();toast('הסיעה פורקה, הח"כים חזרו למפלגות שלהם')});
+$('target').onchange=e=>{const t=e.target.value;if(t){const k=sel.size;moveTo(t);toast(k===1?'הח"כ הועבר':`${k} ח"כים הועברו`)}};
+$('selclear').onclick=()=>{sel.clear();render()};
+$('newf').onclick=()=>{$('fname').value='';$('fdlg').hidden=false;setTimeout(()=>$('fname').focus(),50)};
+$('fcancel').onclick=()=>{$('fdlg').hidden=true};
+$('fform').addEventListener('submit',e=>{e.preventDefault();const name=$('fname').value.trim()||'סיעה חדשה';
+  const L=parties(),first=[...sel][0],src=L.find(p=>p.mk.some(m=>m.n===first));
+  const id='c'+Date.now().toString(36);st.custom.push({id,n:name,b:src?src.b:'u',c:XC[st.custom.length%XC.length],arab:src&&src.arab?1:0,ds:'',sx:{}});
+  openD.add(id);$('fdlg').hidden=true;moveTo(id);toast(`הוקמה סיעת ${name}`)});
+$('undo').onclick=()=>{st.moves={};st.custom=[];cleanup();render();toast('כל ההעברות בוטלו')};
+$('parties').addEventListener('toggle',e=>{const d=e.target.dataset&&e.target.dataset.d;if(d)e.target.open?openD.add(d):openD.delete(d)},true);
+$('clear').onclick=()=>{st.inC=[];render()};
+$('reset').onclick=()=>{st=fresh();render();toast('הכול אופס')};
+$('save').onclick=()=>{const L=parties(),C=L.filter(p=>p.in),cs=C.reduce((a,p)=>a+p.s,0);
+  if(!C.length)return toast('קודם תבחרו מפלגות');
+  saved.unshift({name:`${cs} · ${C.map(p=>p.n).join(', ')}`,st:JSON.parse(JSON.stringify(st))});saved=saved.slice(0,12);render();toast('התרחיש נשמר')};
+$('saved').addEventListener('click',e=>{const l=e.target.dataset.load,d=e.target.dataset.del;
+  if(l!=null){st=norm(JSON.parse(JSON.stringify(saved[l].st)));sel.clear();render();window.scrollTo({top:0,behavior:'smooth'})}
+  if(d!=null){saved.splice(d,1);render()}});
+$('copy').onclick=async()=>{const L=parties(),C=L.filter(p=>p.in),cs=C.reduce((a,p)=>a+p.s,0);
+  const os=sum(L.filter(p=>!p.in&&!p.arab)),as=sum(L.filter(p=>!p.in&&p.arab));
+  const lst=a=>[...a].sort((x,y)=>y.s-x.s).map(p=>`${p.n}: ${p.s}`).join('\n');
+  let t=`*קואליציה: ${cs} מנדטים*\n`+[...C].sort((a,b)=>b.s-a.s).map(p=>`${p.n}: ${p.s}`).join('\n')+`\n\n*אופוזיציה: ${os}*\n`+lst(L.filter(p=>!p.in&&!p.arab))+(as?`\n\n*ערבים: ${as}*\n`+lst(L.filter(p=>!p.in&&p.arab)):'');
+  const grp={};for(const[n,to]of Object.entries(st.moves)){const home=BASE.find(p=>p.mk.includes(n));if(!home)continue;const k=home.id+'>'+to;(grp[k]=grp[k]||[]).push(n)}
+  const nm=id=>(L.find(p=>p.id===id)||st.custom.find(c=>c.id===id)||{n:HOME[id]||''}).n;
+  const lines=Object.entries(grp).map(([k,ns])=>{const[f,to]=k.split('>'),isNew=st.custom.some(c=>c.id===to);
+    return isNew?`• פיצול מ${HOME[f]} לסיעת ${nm(to)} (${ns.length}): ${ns.join(', ')}`:`• עריקה מ${HOME[f]} ל${nm(to).replace(/^ה(?=[^"'])/,'')} (${ns.length}): ${ns.join(', ')}`});
+  if(lines.length)t+=`\n\n*הדרך לשם:*\n`+lines.join('\n');
+  try{await navigator.clipboard.writeText(t);toast('הסיכום הועתק')}catch(err){toast('לא הצלחתי להעתיק')}};
+let dlNs=null,blob=null;
+try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{dlNs=d}).catch(()=>{})}catch(e){}
+async function snap(){
+  try{await document.fonts.ready}catch(e){}
+  const L=parties(),C=L.filter(p=>p.in),O=L.filter(p=>!p.in&&!p.arab),A=L.filter(p=>!p.in&&p.arab);
+  const cs=sum(C),os=sum(O),as=sum(A),W=1080,rowH=58,H=1000+Math.max(C.length,1)*rowH+40;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.direction='rtl';
+  const ink='#121722',mut='#5d6573';
+  x.fillStyle=ink;x.textAlign='right';x.font='900 64px "Frank Ruhl Libre",serif';x.fillText('הקואליציה שלי',W-64,110);
+  // hemicycle
+  const cols=[];[...C,...O,...A].forEach(p=>{for(let i=0;i<p.s;i++)cols.push(p)});
+  const k=2.3,ox=W/2-200*k,oy=150;
+  POS.forEach((q,i)=>{const p=cols[i];x.beginPath();x.arc(ox+q.x*k,oy+q.y*k,7.6*k,0,7);
+    if(p.in){x.globalAlpha=1;x.fillStyle=p.c;x.fill()}
+    else if(p.arab){x.globalAlpha=.12;x.fillStyle=p.c;x.fill();x.globalAlpha=.9;x.strokeStyle=p.c;x.lineWidth=3;x.stroke()}
+    else{x.globalAlpha=.2;x.fillStyle=p.c;x.fill()}});
+  x.globalAlpha=1;x.textAlign='center';x.fillStyle=ink;x.font='900 130px "Frank Ruhl Libre",serif';x.fillText(cs,W/2,oy+180*k);
+  x.fillStyle=mut;x.font='32px Heebo,sans-serif';x.fillText('מתוך 120 · רוב 61',W/2,oy+205*k);
+  let y=oy+215*k+70;
+  x.font='700 42px Heebo,sans-serif';x.fillStyle=cs>=61?'#127a46':'#b3261e';
+  x.fillText(!C.length?'עוד אין קואליציה':cs>=61?`יש ממשלה! רוב של ${cs}`:`חסרים ${61-cs} מנדטים`,W/2,y);
+  y+=56;x.font='32px Heebo,sans-serif';x.fillStyle=mut;x.fillText(`אופוזיציה: ${os}`+(as?`   ·   ערבים: ${as}`:''),W/2,y);
+  y+=60;x.strokeStyle='#e3e6ec';x.lineWidth=2;x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();y+=56;
+  x.textAlign='right';
+  C.forEach(p=>{x.fillStyle=p.c;x.fillRect(W-88,y-34,24,40);x.fillStyle=ink;x.font='500 36px Heebo,sans-serif';x.fillText(p.n,W-108,y);
+    x.textAlign='left';x.font='900 40px "Frank Ruhl Libre",serif';x.fillText(p.s,64,y);x.textAlign='right';y+=rowH});
+  return new Promise(res=>cv.toBlob(b=>res({b,url:cv.toDataURL('image/png')}),'image/png'))}
+$('img').onclick=async()=>{const r=await snap();blob=r.b;$('shot').src=r.url;$('dl').hidden=false;$('modal').hidden=false};
+$('close').onclick=()=>{$('modal').hidden=true};
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
+$('dl').onclick=async()=>{const f=new File([blob],'coalition.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'הקואליציה שלי'});return}}catch(e){if(e.name==='AbortError')return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coalition.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('התמונה נשמרה')}catch(e){toast('אפשר לשמור בלחיצה ארוכה על התמונה')}};
+$('cpimg').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('התמונה הועתקה')}catch(e){toast('לא נתמך כאן, נסו לחיצה ארוכה על התמונה')}};
+render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
